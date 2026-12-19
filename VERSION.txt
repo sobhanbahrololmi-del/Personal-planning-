@@ -1,0 +1,3 @@
+Taraz Personal Finance Manager
+Version: 3.0.0
+Build: Responsive visual refresh + PWA installation fixes
