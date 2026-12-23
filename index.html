@@ -2602,7 +2602,26 @@ const route=()=>{const m=location.hash.match(/^#q=([0-9a-f]{24})$/);if(!m){$('pu
 addEventListener('hashchange',route);setInterval(()=>{if(!location.hash)gate()},800);route();
 })();
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>
+/* PWA update manager: check the deployed worker immediately and reload once
+   when a newly activated worker takes control. */
+(()=>{
+ if(!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+ let reloading = false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(reloading) return;
+   reloading = true;
+   location.reload();
+ });
+ window.addEventListener('load',async()=>{
+   try{
+     const registration = await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+     await registration.update();
+     if(registration.waiting) registration.waiting.postMessage({type:'SKIP_WAITING'});
+   }catch(error){ console.warn('PWA update check failed',error); }
+ });
+})();
+</script>
 <script>
 (()=>{const d=document.documentElement,b=document.createElement('button');b.id='themeBtn';b.className='btn secondary';
 const show=()=>{b.textContent=d.dataset.theme==='dark'?'☀ تم روشن':'☾ تم تیره';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d.dataset.theme==='dark'?'#141311':'#f3f0ea'};
