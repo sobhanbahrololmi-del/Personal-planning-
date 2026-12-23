@@ -1,42 +1,7 @@
-const CACHE_NAME = 'taraz-pwa-v3';
-const BASE = self.registration.scope;
-const APP_FILES = ['','index.html','manifest.json','icons/icon.svg','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'].map(path => new URL(path || './', BASE).toString());
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(APP_FILES);
-    await self.skipWaiting();
-  })());
-});
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith('taraz-pwa-') && key !== CACHE_NAME).map(key => caches.delete(key)));
-    await self.clients.claim();
-  })());
-});
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    if (request.mode === 'navigate') {
-      try {
-        const fresh = await fetch(request);
-        if (fresh.ok) await cache.put(new URL('index.html', BASE).toString(), fresh.clone());
-        return fresh;
-      } catch (_) {
-        return (await cache.match(new URL('index.html', BASE).toString())) || Response.error();
-      }
-    }
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    try {
-      const response = await fetch(request);
-      if (response.ok) await cache.put(request, response.clone());
-      return response;
-    } catch (_) {
-      return cached || Response.error();
-    }
-  })());
-});
+const C='equipment-v27',LIB='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+const FILES=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png',LIB];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('equipment-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+// اول شبکه تا نسخه جدید برسد؛ بدون اینترنت از حافظه. دیتابیس هرگز کش نمی‌شود
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||(u.origin!==location.origin&&r.url!==LIB))return;
+ e.respondWith(fetch(r.url,{cache:'no-cache'}).then(res=>{if(res.ok){const copy=res.clone();caches.open(C).then(c=>c.put(r,copy))}return res}).catch(()=>caches.match(r,{ignoreSearch:true})))});
